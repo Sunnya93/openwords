@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // users
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId);
+
+      allow update: if isOwner(userId);
+    }
+
+    // nicknames
+    match /nicknames/{nickname} {
+      allow read: if true;
+      allow create: if isSignedIn() && !exists(/databases/$(database)/documents/nicknames/$(nickname)) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // publicWords
+    match /publicWords/{wordId} {
+      allow read: if true;
+
+      // Allow create by signed-in user; require minimal fields
+      allow create: if isSignedIn() &&
+        request.resource.data.createdByUserId == request.auth.uid &&
+        request.resource.data.word is string &&
+        request.resource.data.language is string;
+
+      // Allow updates by signed-in users; block changing creation author
+      allow update: if isSignedIn() &&
+        request.resource.data.createdByUserId == resource.data.createdByUserId &&
+        request.resource.data.createdAt == resource.data.createdAt;
+
+      // comments subcollection
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if false; // immutable for simplicity
+      }
+    }
+  }
+} 

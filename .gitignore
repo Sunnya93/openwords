@@ -1,0 +1,17 @@
+# Flutter/Dart
+.dart_tool/
+.packages
+pubspec.lock
+build/
+
+# IDE
+.idea/
+.vscode/
+
+# Env
+local.env
+GoogleService-Info.plist
+google-services.json
+firebase.json
+.firebaserc
+.log
